@@ -6,9 +6,14 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 SECRET_KEY = s.secret_key
 
-DEBUG = True
+DEBUG = s.debug
 
-ALLOWED_HOSTS = ['*']
+ALLOWED_HOSTS = [h.strip() for h in s.allowed_hosts.split(',') if h.strip()]
+
+# Render expone el dominio del servicio en esta variable
+RENDER_EXTERNAL_HOSTNAME = os.environ.get('RENDER_EXTERNAL_HOSTNAME')
+if RENDER_EXTERNAL_HOSTNAME and '*' not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append(RENDER_EXTERNAL_HOSTNAME)
 
 INSTALLED_APPS = [
     'corsheaders',
@@ -57,16 +62,25 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'app.wsgi.application'
 
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.postgresql",
-        "NAME": s.db_name,
-        "USER": s.db_user,
-        "PASSWORD": s.db_password,
-        "HOST": s.db_host,
-        "PORT": s.db_port
+if s.use_postgres:
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": s.db_name,
+            "USER": s.db_user,
+            "PASSWORD": s.db_password,
+            "HOST": s.db_host,
+            "PORT": s.db_port,
+        }
     }
-}
+else:
+    # Sin variables DB_*: SQLite (desarrollo local, pruebas, CI y Render sin Postgres)
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": BASE_DIR / "db.sqlite3",
+        }
+    }
 
 CORS_ALLOW_ALL_ORIGINS = True
 CORS_ALLOW_CREDENTIALS = True
@@ -77,6 +91,8 @@ CSRF_TRUSTED_ORIGINS = [
     'http://127.0.0.1:5173',
     'http://127.0.0.1:8000',
 ]
+if RENDER_EXTERNAL_HOSTNAME:
+    CSRF_TRUSTED_ORIGINS.append(f'https://{RENDER_EXTERNAL_HOSTNAME}')
 
 AUTH_PASSWORD_VALIDATORS = [
     {

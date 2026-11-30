@@ -4,3 +4,6 @@ venv/
 .env
 staticfiles/
 *.pyc
+db.sqlite3
+reports/
+*.zip
