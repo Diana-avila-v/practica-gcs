@@ -1,6 +1,70 @@
-# Django App Base
+# Práctica GCS — Django + GraphQL + DRF
 
-Aplicación base de Django con GraphQL, gestión de empresas y productos, lista para desarrollo y producción.
+[![CI/CD](https://github.com/Diana-avila-v/practica-gcs/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/Diana-avila-v/practica-gcs/actions/workflows/ci-cd.yml)
+
+Proyecto universitario de **Gestión de la Configuración de Software**. Aplicación Django con
+GraphQL (Graphene) y API REST (Django REST Framework), con integración continua en
+GitHub Actions y despliegue continuo en Render.
+
+## 🙏 Créditos
+
+Este repositorio parte del código de otros proyectos; el historial de git se inició de nuevo:
+
+- **Proyecto base:** [dmoinap/gestion-practica3-django](https://github.com/dmoinap/gestion-practica3-django)
+  (Django 5.2 + GraphQL + DRF).
+- **Proyecto original:** [FragmentosTemporales/Django-App-Base](https://github.com/FragmentosTemporales/Django-App-Base),
+  plantilla de la que deriva el proyecto base.
+
+Todo el crédito del código de la aplicación corresponde a sus autores. En este repositorio se
+agregaron la configuración por entorno, el despliegue en Render y el pipeline CI/CD
+(ver [CHANGELOG.md](CHANGELOG.md)).
+
+## 🌿 Flujo de trabajo (ramas y commits)
+
+### Ramas
+
+| Rama | Uso |
+|------|-----|
+| `main` | Código estable y desplegado. Cada push dispara el despliegue en Render. |
+| `develop` | Integración de funcionalidades terminadas. |
+| `feature/<descripcion>` | Una rama por funcionalidad, creada desde `develop` (ej. `feature/variante-premium`). |
+| `fix/<descripcion>` | Corrección de errores, creada desde `develop`. |
+
+Flujo: `feature/*` → Pull Request a `develop` → (CI en verde) → Pull Request de `develop` a `main` → despliegue.
+
+### Mensajes de commit
+
+Formato `tipo: descripción breve en imperativo`:
+
+| Tipo | Cuándo usarlo |
+|------|---------------|
+| `feat` | Nueva funcionalidad |
+| `fix` | Corrección de un error |
+| `test` | Agregar o modificar pruebas |
+| `docs` | Cambios de documentación |
+| `ci` / `chore` | Pipeline, configuración o mantenimiento |
+
+Ejemplos: `feat: agregar variante premium`, `fix: corregir cálculo de stock`,
+`test: pruebas de API de mensajes`, `docs: actualizar README`.
+
+## 🔄 CI/CD
+
+El workflow [`.github/workflows/ci-cd.yml`](.github/workflows/ci-cd.yml) se ejecuta en cada push y
+Pull Request a `main` y `develop`:
+
+1. **build-test**: instala Python 3.12 y dependencias, ejecuta `python manage.py check`, corre las
+   pruebas guardando `test-report.txt` y sube un artefacto descargable con el zip del proyecto y el reporte.
+2. **deploy**: solo en push a `main` y si `build-test` pasó. Llama al deploy hook de Render guardado en
+   el secret `RENDER_DEPLOY_HOOK`; si el secret no existe, el paso se omite sin fallar.
+
+## ☁️ Despliegue en Render
+
+- **Build Command:** `./build.sh` (instala dependencias, `collectstatic` y `migrate`).
+- **Start Command:** `gunicorn app.wsgi:application`
+- Los archivos estáticos se sirven con **WhiteNoise**.
+- Variables de entorno: `SECRET_KEY`, `DEBUG=False`, `PYTHON_VERSION=3.12.4` y, opcionalmente,
+  `ALLOWED_HOSTS` y `DB_NAME`/`DB_USER`/`DB_PASSWORD`/`DB_HOST`/`DB_PORT` para usar PostgreSQL.
+  Sin variables `DB_*` se usa SQLite (los datos se pierden en cada despliegue del plan gratuito).
 
 ## 📋 Tabla de Contenidos
 
@@ -14,12 +78,15 @@ Aplicación base de Django con GraphQL, gestión de empresas y productos, lista 
 - [API GraphQL](#api-graphql)
 - [Modelos de Datos](#modelos-de-datos)
 - [Contribuir](#contribuir)
+- [Créditos](#-créditos)
+- [Flujo de trabajo](#-flujo-de-trabajo-ramas-y-commits)
+- [CI/CD](#-cicd)
 
 ## ✨ Características
 
 - **Django 5.2.7**: Framework web robusto y escalable
 - **GraphQL API**: Implementado con Graphene-Django
-- **Base de Datos**: Compatible con PostgreSQL y SQLite
+- **Base de Datos**: PostgreSQL si hay variables `DB_*`; SQLite en caso contrario
 - **Apps Modulares**:
   - `empresa`: Gestión de empresas con RUN único
   - `productos`: Gestión de productos, categorías y relaciones
@@ -29,7 +96,7 @@ Aplicación base de Django con GraphQL, gestión de empresas y productos, lista 
 
 ## 📦 Requisitos Previos
 
-- Python 3.8 o superior
+- Python 3.12 (versión usada en CI)
 - pip (gestor de paquetes de Python)
 - PostgreSQL (opcional, puede usar SQLite)
 - Git
@@ -39,8 +106,8 @@ Aplicación base de Django con GraphQL, gestión de empresas y productos, lista 
 ### 1. Clonar el repositorio
 
 ```bash
-git clone https://github.com/FragmentosTemporales/Django-App-Base.git
-cd Django-App-Base
+git clone https://github.com/Diana-avila-v/practica-gcs.git
+cd practica-gcs
 ```
 
 ### 2. Crear entorno virtual
@@ -79,18 +146,22 @@ pip install -r requirements.txt
 
 ### Variables de Entorno
 
-El proyecto utiliza `pydantic_settings` para gestionar las variables de entorno de forma segura.
+El proyecto usa `pydantic_settings` (`app/environ.py`). En desarrollo todas las variables son
+opcionales; puedes definirlas en el entorno o en un archivo `.env` (nunca se sube al repositorio).
 
-1. Crea un archivo `.env` en la raíz del proyecto basándote en `example.env`:
+| Variable | Por defecto | Descripción |
+|----------|-------------|-------------|
+| `SECRET_KEY` | clave insegura de desarrollo | **Obligatoria en producción** |
+| `DEBUG` | `True` | Usar `False` en producción |
+| `ALLOWED_HOSTS` | `*` | Lista separada por comas |
+| `DB_NAME` | (vacío) | Si se define, se usa PostgreSQL |
+| `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT` | — / — / `localhost` / `5432` | Conexión PostgreSQL |
+
+Ejemplo de `.env` para PostgreSQL:
 
 ```env
-# Configuración de Django
-DEBUG=True
 SECRET_KEY=tu-clave-secreta-aqui
-ALLOWED_HOSTS=localhost,127.0.0.1
-
-# Configuración de Base de Datos
-DB_ENGINE=django.db.backends.postgresql
+DEBUG=True
 DB_NAME=django_db
 DB_USER=postgres
 DB_PASSWORD=postgres
@@ -100,39 +171,8 @@ DB_PORT=5432
 
 ### Base de Datos
 
-#### Opción 1: PostgreSQL (Recomendado para producción)
-
-1. Crear la base de datos:
-
-```sql
-CREATE DATABASE django_db;
-```
-
-1. Configurar en `settings.py`:
-
-```python
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.postgresql",
-        "NAME": "django_db",
-        "USER": "postgres",
-        "PASSWORD": "postgres",
-        "HOST": "localhost",
-        "PORT": "5432"
-    }
-}
-```
-
-#### Opción 2: SQLite (Para desarrollo)
-
-```python
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
-    }
-}
-```
+- **Sin variables `DB_*`** → SQLite (`db.sqlite3`), ideal para desarrollo, pruebas y CI.
+- **Con `DB_NAME` definida** → PostgreSQL (crear antes la base: `CREATE DATABASE django_db;`).
 
 ### Migraciones
 
@@ -161,7 +201,8 @@ Sigue las instrucciones en pantalla para crear tu usuario administrador.
 ## 📁 Estructura del Proyecto
 
 ```bash
-Django-App-Base/
+practica-gcs/
+├── .github/workflows/       # Pipeline CI/CD (ci-cd.yml)
 ├── app/                      # Configuración principal del proyecto
 │   ├── models/              # Modelos base compartidos
 │   ├── static/              # Archivos estáticos (CSS, JS, imágenes)
@@ -180,6 +221,9 @@ Django-App-Base/
 │   ├── templates/           # Plantillas específicas
 │   ├── tests.py             # Tests unitarios
 │   └── migrations/          # Migraciones de base de datos
+├── mensajes/                # API REST (DRF) de mensajes
+├── build.sh                 # Script de build para Render
+├── CHANGELOG.md             # Historial de cambios
 ├── manage.py                # Script de gestión de Django
 ├── requirements.txt         # Dependencias del proyecto
 └── README.md               # Este archivo
@@ -380,11 +424,10 @@ python manage.py sqlmigrate app_name 0001
 
 ## 🤝 Contribuir
 
-1. Fork el proyecto
-2. Crea una rama para tu feature (`git checkout -b feature/AmazingFeature`)
-3. Commit tus cambios (`git commit -m 'Add some AmazingFeature'`)
-4. Push a la rama (`git push origin feature/AmazingFeature`)
-5. Abre un Pull Request
+1. Crea una rama desde `develop`: `git checkout develop && git checkout -b feature/mi-funcionalidad`
+2. Haz commits siguiendo la convención: `git commit -m "feat: agregar mi funcionalidad"`
+3. Sube la rama: `git push origin feature/mi-funcionalidad`
+4. Abre un Pull Request hacia `develop` y espera a que el CI esté en verde
 
 ## 📝 Notas Adicionales
 
@@ -399,4 +442,4 @@ Este proyecto es de código abierto y está disponible para uso educativo y come
 
 ---
 
-**Desarrollado con ❤️ usando Django**
+Basado en [gestion-practica3-django](https://github.com/dmoinap/gestion-practica3-django) y [Django-App-Base](https://github.com/FragmentosTemporales/Django-App-Base). **Desarrollado con ❤️ usando Django**
