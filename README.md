@@ -49,6 +49,8 @@ Ejemplos: `feat: agregar variante premium`, `fix: corregir cálculo de stock`,
 
 ## 🔄 CI/CD
 
+**Estado del pipeline:** `main` [![CI/CD main](https://github.com/Diana-avila-v/practica-gcs/actions/workflows/ci-cd.yml/badge.svg?branch=main)](https://github.com/Diana-avila-v/practica-gcs/actions/workflows/ci-cd.yml?query=branch%3Amain) · `develop` [![CI/CD develop](https://github.com/Diana-avila-v/practica-gcs/actions/workflows/ci-cd.yml/badge.svg?branch=develop)](https://github.com/Diana-avila-v/practica-gcs/actions/workflows/ci-cd.yml?query=branch%3Adevelop)
+
 El workflow [`.github/workflows/ci-cd.yml`](.github/workflows/ci-cd.yml) se ejecuta en cada push y
 Pull Request a `main` y `develop`:
 
